@@ -147,7 +147,7 @@ func configureUI() {
 // readDocs reads the file and prints documentation from it
 func readDocs(file string, pattern string) error {
 	if pattern != "" && options.Has(OPT_OUTPUT) {
-		return fmt.Errorf("Can't use filter with output file")
+		return fmt.Errorf("can't use filter with output file")
 	}
 
 	err := fsutil.ValidatePerms("FRS", file)
@@ -162,11 +162,11 @@ func readDocs(file string, pattern string) error {
 		term.Error("Shell script documentation parsing errors:")
 		term.Error(errs.ErrorWithPrefix(" - "))
 		fmtc.NewLine()
-		return fmt.Errorf("Can't parse script documentation")
+		return fmt.Errorf("can't parse script documentation")
 	}
 
 	if !doc.IsValid() {
-		return fmt.Errorf("File %s doesn't contains any documentation", file)
+		return fmt.Errorf("file %s doesn't contain any documentation", file)
 	}
 
 	if options.GetS(OPT_NAME) != "" {

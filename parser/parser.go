@@ -34,7 +34,7 @@ const (
 	ENT_TYPE_CONSTANT EntityType = 3
 )
 
-// MAX_LINE_SIZE is maximum script line size supported by parser
+// MAX_LINE_SIZE is the maximum script line size supported by parser
 const MAX_LINE_SIZE = 1024 * 1024
 
 // ////////////////////////////////////////////////////////////////////////////////// //
@@ -55,12 +55,12 @@ var ignoreTags = []string{"private", "PRIVATE", "-"}
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// Parse method parse given file and return document struct and slice with errors
+// Parse parses given file and returns document struct and slice with errors
 func Parse(file string) (*script.Document, errors.Errors) {
 	fd, err := os.OpenFile(file, os.O_RDONLY, 0)
 
 	if err != nil {
-		return nil, errors.Errors{fmt.Errorf("Can't open script file: %w", err)}
+		return nil, errors.Errors{fmt.Errorf("can't open script file: %w", err)}
 	}
 
 	defer fd.Close()
@@ -193,7 +193,7 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 
 	err := scanner.Err()
 	if err != nil {
-		return nil, errors.Errors{fmt.Errorf("Can't read script file: %w", err)}
+		return nil, errors.Errors{fmt.Errorf("can't read script file: %w", err)}
 	}
 
 	if buffer != nil && canParseAbout && doc.About == nil {
@@ -203,8 +203,7 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 	return doc, nil
 }
 
-// parseEntity method parse entity and return type, name and value of
-// entity
+// parseEntity parses entity and returns type, name and value of entity
 func parseEntity(data string) (EntityType, string, string) {
 	if methodRegExp.MatchString(data) {
 		md := methodRegExp.FindStringSubmatch(data)
@@ -224,8 +223,7 @@ func parseEntity(data string) (EntityType, string, string) {
 	return ENT_TYPE_UNKNOWN, "", ""
 }
 
-// parseVariableComment method parse variable comment data and return
-// variable struct
+// parseVariableComment parses variable comment data and returns variable struct
 func parseVariableComment(name, value string, data []string) *script.Variable {
 	if len(data) == 0 || slices.Contains(ignoreTags, strings.TrimRight(data[0], " ")) {
 		return nil
@@ -248,8 +246,7 @@ func parseVariableComment(name, value string, data []string) *script.Variable {
 	return variable
 }
 
-// parseMethodComment method parse method comment data and return
-// method struct
+// parseMethodComment parses method comment data and returns method struct
 func parseMethodComment(name string, data []string) *script.Method {
 	if len(data) == 0 || slices.Contains(ignoreTags, strings.TrimRight(data[0], " ")) {
 		return nil
@@ -318,7 +315,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 	return method
 }
 
-// extractMethodDesc return description from all comment data
+// extractMethodDesc returns description from all comment data
 func extractMethodDesc(data []string, index int) []string {
 	if len(data) <= index {
 		return getCleanData(data)
@@ -327,8 +324,7 @@ func extractMethodDesc(data []string, index int) []string {
 	return getCleanData(data[:index])
 }
 
-// parseArgumentComment method parse given comment data and return
-// argument struct
+// parseArgumentComment parses given comment data and returns argument struct
 func parseArgumentComment(data string) *script.Argument {
 	argument := &script.Argument{}
 
@@ -364,7 +360,7 @@ func parseArgumentComment(data string) *script.Argument {
 	return argument
 }
 
-// guessVariableType try to guess variable type by value
+// guessVariableType tries to guess variable type by value
 func guessVariableType(data string) script.VariableType {
 	if data == "" {
 		return script.VAR_TYPE_UNKNOWN
@@ -381,8 +377,8 @@ func guessVariableType(data string) script.VariableType {
 	return script.VAR_TYPE_STRING
 }
 
-// getVariableType search in comment info about variable type and
-// return data without comment and varuable type
+// getVariableType searches for variable type in comment info and returns
+// data without comment and variable type
 func getVariableType(data []string) ([]string, script.VariableType) {
 	var result []string
 	var resultType script.VariableType
@@ -417,7 +413,7 @@ func getVariableType(data []string) ([]string, script.VariableType) {
 	return getCleanData(result), resultType
 }
 
-// getCleanData return removes empty lines and whitespaces at the
+// getCleanData removes empty lines and whitespaces at the
 // end of the line
 func getCleanData(data []string) []string {
 	if len(data) == 0 {
@@ -444,7 +440,7 @@ func getCleanData(data []string) []string {
 	return result
 }
 
-// isMultilineValue return true if value is multiline string
+// isMultilineValue returns true if value is a multiline string
 func isMultilineValue(value string) bool {
 	if strutil.Head(value, 1) != "\"" {
 		return false

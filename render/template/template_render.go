@@ -85,7 +85,7 @@ func readTemplate(tmpl, output string) (templateExecutor, error) {
 
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) {
-			return nil, fmt.Errorf("Can't find template %q", tmpl)
+			return nil, fmt.Errorf("can't find template %q", tmpl)
 		}
 
 		return nil, err

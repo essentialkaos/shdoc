@@ -450,7 +450,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[0].Line, Equals, 80)
 	c.Assert(doc.Methods[0].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
-	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[0].HasExample(), Equals, false)
 	c.Assert(doc.Methods[0].UnitedDesc(), Equals, "This is desc for method #1. Second line of description. Third line of description. Fourth line of description.")
 
 	c.Assert(doc.Methods[1], NotNil)
