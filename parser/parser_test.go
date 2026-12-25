@@ -697,6 +697,26 @@ realMethod() {
 	c.Assert(doc.Methods[0].Line, Equals, 14)
 }
 
+func (s *ParseSuite) TestTypeGuessing(c *C) {
+	cases := map[string]script.VariableType{
+		"true":  script.VAR_TYPE_BOOLEAN,
+		"false": script.VAR_TYPE_BOOLEAN,
+		"0":     script.VAR_TYPE_NUMBER,
+		"123":   script.VAR_TYPE_NUMBER,
+		"-123":  script.VAR_TYPE_NUMBER,
+		"+123":  script.VAR_TYPE_NUMBER,
+		"":      script.VAR_TYPE_UNKNOWN,
+		"abc":   script.VAR_TYPE_STRING,
+		"1.5":   script.VAR_TYPE_STRING,
+		"-":     script.VAR_TYPE_STRING,
+		"+":     script.VAR_TYPE_STRING,
+	}
+
+	for value, expected := range cases {
+		c.Assert(guessVariableType(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
 func (s *ParseSuite) TestArgumentsDetection(c *C) {
 	data := `#!/usr/bin/env bash
 

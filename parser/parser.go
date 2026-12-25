@@ -43,7 +43,7 @@ var (
 	methodRegExp      = regexp.MustCompile(`^(?:function[ \t]+)?([a-zA-Z0-9._]{1,})[ \t]*\(\)`)
 	variableRegExp    = regexp.MustCompile(`^(?:export[ \t]+|readonly[ \t]+|local[ \t]+)?([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
 	constantRegExp    = regexp.MustCompile(`^[A-Z0-9_]{1,}$`)
-	numberRegExp      = regexp.MustCompile(`^[0-9]{1,}$`)
+	numberRegExp      = regexp.MustCompile(`^[+-]?[0-9]{1,}$`)
 	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)[ ]*$`)
 	methodArgRegExp   = regexp.MustCompile(`^([0-9]{1,}|\*):[ ]{0,}(.*)`)
 	negativeValRegexp = regexp.MustCompile(`(?i)^(none|no(?:t)?|false)[ ]*$`)
@@ -366,7 +366,7 @@ func guessVariableType(data string) script.VariableType {
 		return script.VAR_TYPE_UNKNOWN
 	}
 
-	if data == "true" {
+	if data == "true" || data == "false" {
 		return script.VAR_TYPE_BOOLEAN
 	}
 
