@@ -36,7 +36,7 @@ func Render(doc *script.Document, tmpl, output string) error {
 		return err
 	}
 
-	fd, err := os.OpenFile(output, os.O_CREATE|os.O_WRONLY, 0644)
+	fd, err := os.OpenFile(output, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 
 	if err != nil {
 		return err
