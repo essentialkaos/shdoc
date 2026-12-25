@@ -42,7 +42,7 @@ var (
 	constantRegExp    = regexp.MustCompile(`^[A-Z0-9_]{1,}$`)
 	numberRegExp      = regexp.MustCompile(`^[0-9]{1,}$`)
 	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)`)
-	methodArgRegExp   = regexp.MustCompile(`([0-9]{1,}|\*):[ ]{0,}(.*)`)
+	methodArgRegExp   = regexp.MustCompile(`^([0-9]{1,}|\*):[ ]{0,}(.*)`)
 	negativeValRegexp = regexp.MustCompile(`^((N|n)one|(N|n)o(t|)|(F|f)alse)`)
 
 	shellcheckRegexp = regexp.MustCompile(`\# +shellcheck +disable\=`)

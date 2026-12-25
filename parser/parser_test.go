@@ -693,3 +693,44 @@ realMethod() {
 	c.Assert(doc.Methods, HasLen, 1)
 	c.Assert(doc.Methods[0].Name, Equals, "realMethod")
 }
+
+func (s *ParseSuite) TestArgumentsDetection(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Test description
+# Note: 1: this is description not arg
+foo() {
+  :
+}
+
+# Method with arguments
+#
+# 1: First argument (String)
+# *: Wildcard argument
+bar() {
+  :
+}
+`
+	file := s.TmpDir + "/arguments.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "foo")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{
+		"Test description",
+		"Note: 1: this is description not arg",
+	})
+	c.Assert(doc.Methods[0].Arguments, HasLen, 0)
+
+	c.Assert(doc.Methods[1].Name, Equals, "bar")
+	c.Assert(doc.Methods[1].Arguments, HasLen, 2)
+	c.Assert(doc.Methods[1].Arguments[0].Index, Equals, "1")
+	c.Assert(doc.Methods[1].Arguments[1].Index, Equals, "*")
+}
