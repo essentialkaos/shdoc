@@ -152,20 +152,21 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 				continue
 			}
 
+			v.Line = lineNum
+
 			// Append multiline parts to value
 			if isMultilineValue(value) {
 				for scanner.Scan() {
 					valuePart := scanner.Text()
 
 					v.Value += valuePart
+					lineNum++
 
 					if hasClosingQuote(valuePart) {
 						break
 					}
 				}
 			}
-
-			v.Line = lineNum
 
 			// Variables MUST have description
 			if len(v.Desc) != 0 {
