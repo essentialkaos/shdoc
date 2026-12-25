@@ -8,29 +8,25 @@ package template
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"text/template"
 
 	"github.com/essentialkaos/ek/v14/fmtc"
 	"github.com/essentialkaos/ek/v14/fmtutil"
 	"github.com/essentialkaos/ek/v14/fsutil"
-	"github.com/essentialkaos/ek/v14/path"
 
 	"github.com/essentialkaos/shdoc/script"
+	"github.com/essentialkaos/shdoc/templates"
 )
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// Render prints script info into terminal
+// Render renders script documentation to output file using given template
 func Render(doc *script.Document, tmpl, output string) error {
-	templateFile := getPathToTemplate(tmpl)
-
-	if templateFile == "" {
-		return fmt.Errorf("Can't find template %q", tmpl)
-	}
-
-	t, err := readTemplate(templateFile)
+	t, err := readTemplate(tmpl)
 
 	if err != nil {
 		return err
@@ -57,42 +53,42 @@ func Render(doc *script.Document, tmpl, output string) error {
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// getPathToTemplate returns path to template file
-func getPathToTemplate(tmpl string) string {
+// readTemplate reads template from file or embedded templates
+func readTemplate(tmpl string) (*template.Template, error) {
 	if fsutil.IsExist(tmpl) {
-		return tmpl
+		err := fsutil.ValidatePerms("FRS", tmpl)
+
+		if err != nil {
+			return nil, err
+		}
+
+		templateData, err := os.ReadFile(tmpl)
+
+		if err != nil {
+			return nil, err
+		}
+
+		return parseTemplate(templateData)
 	}
 
-	templateFile := path.Join(
-		os.Getenv("GOPATH"),
-		"src/github.com/essentialkaos/shdoc/templates",
-		tmpl+".tpl",
-	)
+	templateData, err := templates.FS.ReadFile(tmpl + ".tpl")
 
-	if fsutil.IsExist(templateFile) {
-		return templateFile
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) {
+			return nil, fmt.Errorf("Can't find template %q", tmpl)
+		}
+
+		return nil, err
 	}
 
-	return ""
+	return parseTemplate(templateData)
 }
 
-// readTemplate reads template
-func readTemplate(templateFile string) (*template.Template, error) {
-	err := fsutil.ValidatePerms("FRS", templateFile)
-
-	if err != nil {
-		return nil, err
-	}
-
-	templateData, err := os.ReadFile(templateFile)
-
-	if err != nil {
-		return nil, err
-	}
-
+// parseTemplate parses template data
+func parseTemplate(data []byte) (*template.Template, error) {
 	tmpl := template.New("Template")
 
-	return tmpl.Parse(string(templateData))
+	return tmpl.Parse(string(data))
 }
 
 // printDocumentStats prints information about document
