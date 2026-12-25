@@ -37,7 +37,7 @@ import (
 
 const (
 	APP  = "SHDoc"
-	VER  = "0.11.0"
+	VER  = "0.12.0"
 	DESC = "Tool for viewing and exporting documentation for shell scripts"
 )
 
