@@ -976,3 +976,35 @@ func (s *ParseSuite) TestCommentPrefixes(c *C) {
 		"Tab comment",
 	})
 }
+
+func (s *ParseSuite) TestAboutParsing(c *C) {
+	dir := c.MkDir()
+
+	write := func(name, data string) string {
+		file := dir + "/" + name
+
+		err := os.WriteFile(file, []byte(data), 0644)
+		c.Assert(err, IsNil)
+
+		return file
+	}
+
+	doc, errs := Parse(write("no-shebang.sh", "# First line about\n# Second line about"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"First line about", "Second line about"})
+
+	doc, errs = Parse(write("second-block.sh", "# First about block\n\n# Second block\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"First about block"})
+	c.Assert(doc.Constants, HasLen, 1)
+
+	doc, errs = Parse(write("after-code.sh", "#!/usr/bin/env bash\n\necho hello\n\n# Not about\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.HasAbout(), Equals, false)
+	c.Assert(doc.Constants, HasLen, 1)
+
+	doc, errs = Parse(write("shebang.sh", "#!/usr/bin/env bash\n\n# Shebang about\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"Shebang about"})
+	c.Assert(doc.Constants, HasLen, 1)
+}

@@ -80,6 +80,7 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 	var lineNum int
 
 	doc := &script.Document{Title: filepath.Base(file)}
+	canParseAbout := true
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -87,12 +88,12 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 
 		lineNum++
 
-		if lineNum == 1 || shellcheckRegexp.MatchString(line) {
+		if (lineNum == 1 && strings.HasPrefix(line, "#!")) || shellcheckRegexp.MatchString(line) {
 			continue
 		}
 
 		if line == "" {
-			if buffer != nil && !doc.IsValid() {
+			if buffer != nil && canParseAbout && doc.About == nil {
 				doc.About = getCleanData(buffer)
 			}
 
@@ -115,6 +116,8 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 			buffer = append(buffer, text)
 			continue
 		}
+
+		canParseAbout = false
 
 		t, name, value := parseEntity(line)
 
@@ -191,6 +194,10 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 	err := scanner.Err()
 	if err != nil {
 		return nil, errors.Errors{fmt.Errorf("Can't read script file: %w", err)}
+	}
+
+	if buffer != nil && canParseAbout && doc.About == nil {
+		doc.About = getCleanData(buffer)
 	}
 
 	return doc, nil
