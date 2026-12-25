@@ -64,15 +64,21 @@ Documents positional arguments passed to the function. Each parameter occupies o
 # N: Name (Type) [Optional]
 ```
 
-- **N** — positional index (`1`, `2`, `3`, …), or `*` for variadic (all remaining arguments)
+- **N** — positional index (`1`, `2`, `3`, …), or `*` for a wildcard argument receiving all arguments passed to the method
 - **Name** — human-readable parameter name
-- **Type** — one of the [standard types](#type-system) in parentheses
+- **Type** — one of the [standard types](#type-system) in parentheses; use `List` for wildcard arguments that handle all passed arguments
 - **[Optional]** — literal suffix when the argument may be omitted
 
 ```bash
 # 1: Username (String)
 # 2: Port (Number) [Optional]
 # *: Additional flags (String)
+```
+
+A wildcard argument that receives all arguments passed to the method may be documented with the `List` type:
+
+```bash
+# *: Apps (List)
 ```
 
 If the function takes no parameters, this section is omitted entirely.
@@ -177,14 +183,14 @@ kv[log]=""
 
 ## Type System
 
-shdoc uses a small set of standard type names. Types are always written in **Title Case** inside parentheses.
+shdoc uses a small set of standard scalar type names (`String`, `Number`, `Boolean`). Types are always written in **Title Case** inside parentheses.
 
 | Type      | Description                                                                          |
 |-----------|--------------------------------------------------------------------------------------|
 | `String`  | A text value                                                                         |
 | `Number`  | An integer value                                                                     |
 | `Boolean` | A true/false value (`true`/`false` for variables; exit code semantics for `Code:`)   |
-| `List`    | A space-separated list of values                                                     |
+| `List`    | A special type for wildcard arguments (`*:`) that handle all arguments passed to the method |
 
 For `Echo` return values, the type follows the description in parentheses:
 
@@ -277,7 +283,7 @@ Visual separator lines of repeated `#` characters may be used to divide logical 
 |-------------|-----------------|-----------------|-----------------------------------------|
 | Description | Yes             | Functions, Vars | Plain text, one or more `#` lines       |
 | `N:`        | When args exist | Functions       | `# N: Name (Type) [Optional]`           |
-| `*:`        | When variadic   | Functions       | `# *: Name (Type)`                      |
+| `*:`        | When variadic   | Functions       | `# *: Name (Type \| List)`              |
 | `Code:`     | Yes             | Functions       | `# Code: Yes` or `# Code: No`           |
 | `Echo:`     | Yes             | Functions       | `# Echo: Description (Type)` or `No`   |
 | `Example:`  | No              | Functions       | `# Example:` followed by code lines    |
@@ -305,7 +311,7 @@ description_block = description_line+ blank_comment
 description_line  = "# " text newline
 blank_comment    = "#" newline
 param_section    = param_line+ blank_comment
-param_line       = "# " index ": " name " (" type ")" optional_marker? newline
+param_line       = "# " index ": " name " (" arg_type ")" optional_marker? newline
 index            = digit+ | "*"
 optional_marker  = " [Optional]"
 return_section   = code_line echo_line blank_comment?
@@ -314,5 +320,6 @@ echo_line        = "# Echo: " (return_desc | "No") newline
 return_desc      = text " (" type ")"
 example_section  = "# Example:" newline example_line+
 example_line     = "# " code newline
-type             = "String" | "Number" | "Boolean" | "List"
+type             = "String" | "Number" | "Boolean"
+arg_type         = type | "List"
 ```
