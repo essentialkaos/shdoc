@@ -34,6 +34,9 @@ const (
 	ENT_TYPE_CONSTANT EntityType = 3
 )
 
+// MAX_LINE_SIZE is maximum script line size supported by parser
+const MAX_LINE_SIZE = 1024 * 1024
+
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 var (
@@ -57,7 +60,7 @@ func Parse(file string) (*script.Document, errors.Errors) {
 	fd, err := os.OpenFile(file, os.O_RDONLY, 0)
 
 	if err != nil {
-		return nil, errors.Errors{fmt.Errorf("Can't open script file: %v", err)}
+		return nil, errors.Errors{fmt.Errorf("Can't open script file: %w", err)}
 	}
 
 	defer fd.Close()
@@ -70,6 +73,7 @@ func Parse(file string) (*script.Document, errors.Errors) {
 // readData reads file data
 func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 64*1024), MAX_LINE_SIZE)
 
 	var buffer []string
 	var methodsSection bool
@@ -179,6 +183,11 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 
 			buffer = nil
 		}
+	}
+
+	err := scanner.Err()
+	if err != nil {
+		return nil, errors.Errors{fmt.Errorf("Can't read script file: %w", err)}
 	}
 
 	return doc, nil

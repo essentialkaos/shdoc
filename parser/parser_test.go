@@ -8,7 +8,9 @@ package parser
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 import (
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/essentialkaos/shdoc/script"
@@ -830,4 +832,52 @@ noEcho() {
 	c.Assert(doc.Methods[1].Name, Equals, "noEcho")
 	c.Assert(doc.Methods[1].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[1].ResultEcho, IsNil)
+}
+
+type failingReader struct{}
+
+func (failingReader) Read(p []byte) (int, error) {
+	return 0, errors.New("read failed")
+}
+
+func (s *ParseSuite) TestLongLines(c *C) {
+	dir := c.MkDir()
+	file := dir + "/long.sh"
+	value := strings.Repeat("a", 128*1024)
+
+	data := "#!/usr/bin/env bash\n\n# Long value (String)\nLONG=\"" + value + "\"\n"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Constants, HasLen, 1)
+	c.Assert(doc.Constants[0].Name, Equals, "LONG")
+	c.Assert(doc.Constants[0].Value, Equals, "\""+value+"\"")
+}
+
+func (s *ParseSuite) TestScannerErrors(c *C) {
+	doc, errs := readData("script.sh", failingReader{})
+
+	c.Assert(doc, IsNil)
+	c.Assert(errs, HasLen, 1)
+	c.Assert(strings.Contains(errs[0].Error(), "read failed"), Equals, true)
+
+	dir := c.MkDir()
+	file := dir + "/too-long.sh"
+	value := strings.Repeat("a", MAX_LINE_SIZE+1)
+
+	data := "#!/usr/bin/env bash\n\n# Too long (String)\nTOO_LONG=\"" + value + "\"\n"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs = Parse(file)
+
+	c.Assert(doc, IsNil)
+	c.Assert(errs, HasLen, 1)
+	c.Assert(strings.Contains(errs[0].Error(), "token too long"), Equals, true)
 }
