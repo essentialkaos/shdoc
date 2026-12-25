@@ -36,6 +36,10 @@ type templateExecutor interface {
 
 // Render renders script documentation to output file using given template
 func Render(doc *script.Document, tmpl, output string) error {
+	if doc == nil {
+		return fmt.Errorf("document is nil")
+	}
+
 	t, err := readTemplate(tmpl, output)
 
 	if err != nil {

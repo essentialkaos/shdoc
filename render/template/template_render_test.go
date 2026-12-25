@@ -128,6 +128,18 @@ func (s *TemplateSuite) TestMarkdownRendering(c *C) {
 	c.Assert(strings.Contains(markdown, "* **Example:**\n  ```\n  foo 1\n  foo 2\n  ```"), Equals, true)
 }
 
+func (s *TemplateSuite) TestNilDocument(c *C) {
+	dir := c.MkDir()
+	output := dir + "/out.html"
+
+	err := Render(nil, "html", output)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "document is nil"), Equals, true)
+
+	_, statErr := os.Stat(output)
+	c.Assert(os.IsNotExist(statErr), Equals, true)
+}
+
 func (s *TemplateSuite) TestCustomTemplates(c *C) {
 	dir := c.MkDir()
 	doc := &script.Document{Title: "Title <b>&</b>"}

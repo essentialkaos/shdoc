@@ -25,6 +25,10 @@ var varExtractRegex = regexp.MustCompile(`\$\{*[^\}\n\r]+\}*`)
 
 // Render prints script info into terminal
 func Render(doc *script.Document, pattern string) error {
+	if doc == nil {
+		return nil
+	}
+
 	if pattern != "" {
 		renderPart(doc, pattern)
 	} else {
@@ -52,6 +56,10 @@ func renderAll(doc *script.Document) {
 		totalConstants := len(doc.Constants)
 
 		for i, c := range doc.Constants {
+			if c == nil {
+				continue
+			}
+
 			renderConstant(c)
 
 			if i < totalConstants-1 {
@@ -66,6 +74,10 @@ func renderAll(doc *script.Document) {
 		totalVariables := len(doc.Variables)
 
 		for i, v := range doc.Variables {
+			if v == nil {
+				continue
+			}
+
 			renderVariable(v)
 
 			if i < totalVariables-1 {
@@ -80,6 +92,10 @@ func renderAll(doc *script.Document) {
 		totalMethods := len(doc.Methods)
 
 		for i, m := range doc.Methods {
+			if m == nil {
+				continue
+			}
+
 			renderMethod(m, false)
 
 			if i < totalMethods-1 {
@@ -98,6 +114,10 @@ func renderPart(doc *script.Document, pattern string) {
 
 	if doc.Constants != nil {
 		for _, c := range doc.Constants {
+			if c == nil {
+				continue
+			}
+
 			if strings.Contains(c.Name, pattern) {
 				renderConstant(c)
 				fmtc.NewLine()
@@ -107,6 +127,10 @@ func renderPart(doc *script.Document, pattern string) {
 
 	if doc.Variables != nil {
 		for _, v := range doc.Variables {
+			if v == nil {
+				continue
+			}
+
 			if strings.Contains(v.Name, pattern) {
 				renderVariable(v)
 				fmtc.NewLine()
@@ -116,6 +140,10 @@ func renderPart(doc *script.Document, pattern string) {
 
 	if doc.Methods != nil {
 		for _, m := range doc.Methods {
+			if m == nil {
+				continue
+			}
+
 			if strings.Contains(m.Name, pattern) {
 				renderMethod(m, true)
 				fmtc.NewLine()
@@ -126,6 +154,10 @@ func renderPart(doc *script.Document, pattern string) {
 
 // renderConstant prints constant info to console
 func renderConstant(c *script.Variable) {
+	if c == nil {
+		return
+	}
+
 	valueFormat, valueArgs := colorizeValue(c.Value)
 	args := append([]any{c.Line, c.Name}, valueArgs...)
 
@@ -135,6 +167,10 @@ func renderConstant(c *script.Variable) {
 
 // renderMethod prints variable info to console
 func renderVariable(v *script.Variable) {
+	if v == nil {
+		return
+	}
+
 	valueFormat, valueArgs := colorizeValue(v.Value)
 	args := append([]any{v.Line, v.Name}, valueArgs...)
 
@@ -144,12 +180,20 @@ func renderVariable(v *script.Variable) {
 
 // renderMethod prints method info to console
 func renderMethod(m *script.Method, showExamples bool) {
+	if m == nil {
+		return
+	}
+
 	fmtc.Printfn("{s}%4d:{!} {b*}%s{!} {s}-{!} %s", m.Line, m.Name, m.UnitedDesc())
 
 	if len(m.Arguments) != 0 {
 		fmtc.NewLine()
 
 		for _, a := range m.Arguments {
+			if a == nil {
+				continue
+			}
+
 			switch {
 			case a.IsOptional:
 				fmtc.Printfn("  {s-}%2s.{!} %s "+getVarTypeDesc(a.Type)+" {s-}[Optional]{!}", a.Index, a.Desc)
