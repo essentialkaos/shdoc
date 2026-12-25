@@ -146,6 +146,10 @@ func configureUI() {
 
 // readDocs reads the file and prints documentation from it
 func readDocs(file string, pattern string) error {
+	if pattern != "" && options.Has(OPT_OUTPUT) {
+		return fmt.Errorf("Can't use filter with output file")
+	}
+
 	err := fsutil.ValidatePerms("FRS", file)
 
 	if err != nil {
