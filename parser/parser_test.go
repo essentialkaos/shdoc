@@ -1008,3 +1008,51 @@ func (s *ParseSuite) TestAboutParsing(c *C) {
 	c.Assert(doc.About, DeepEquals, []string{"Shebang about"})
 	c.Assert(doc.Constants, HasLen, 1)
 }
+
+func (s *ParseSuite) TestBashDeclarations(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Exported setting (String)
+export exportedVar="value"
+
+# Readonly constant (Number)
+readonly LIMIT=10
+
+# Local value (String)
+local localVar="local"
+
+# Function with keyword
+function doWork() {
+  :
+}
+
+# Function with space before parentheses
+spaceFunc () {
+  :
+}
+`
+	file := s.TmpDir + "/declarations.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+
+	c.Assert(doc.Variables, HasLen, 2)
+	c.Assert(doc.Variables[0].Name, Equals, "exportedVar")
+	c.Assert(doc.Variables[0].Value, Equals, `"value"`)
+	c.Assert(doc.Variables[1].Name, Equals, "localVar")
+	c.Assert(doc.Variables[1].Value, Equals, `"local"`)
+
+	c.Assert(doc.Constants, HasLen, 1)
+	c.Assert(doc.Constants[0].Name, Equals, "LIMIT")
+	c.Assert(doc.Constants[0].Value, Equals, "10")
+	c.Assert(doc.Constants[0].Type, Equals, script.VariableType(script.VAR_TYPE_NUMBER))
+
+	c.Assert(doc.Methods, HasLen, 2)
+	c.Assert(doc.Methods[0].Name, Equals, "doWork")
+	c.Assert(doc.Methods[1].Name, Equals, "spaceFunc")
+}

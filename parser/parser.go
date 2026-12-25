@@ -40,8 +40,8 @@ const MAX_LINE_SIZE = 1024 * 1024
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 var (
-	methodRegExp      = regexp.MustCompile(`^([a-zA-Z0-9._]{1,})\(\)`)
-	variableRegExp    = regexp.MustCompile(`^([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
+	methodRegExp      = regexp.MustCompile(`^(?:function[ \t]+)?([a-zA-Z0-9._]{1,})[ \t]*\(\)`)
+	variableRegExp    = regexp.MustCompile(`^(?:export[ \t]+|readonly[ \t]+|local[ \t]+)?([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
 	constantRegExp    = regexp.MustCompile(`^[A-Z0-9_]{1,}$`)
 	numberRegExp      = regexp.MustCompile(`^[0-9]{1,}$`)
 	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)[ ]*$`)
