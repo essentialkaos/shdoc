@@ -126,13 +126,19 @@ func renderPart(doc *script.Document, pattern string) {
 
 // renderConstant prints constant info to console
 func renderConstant(c *script.Variable) {
-	fmtc.Printfn("{s}%4d:{!} {m*}%s{!} {s}={!} "+colorizeValue(c.Value)+" "+getVarTypeDesc(c.Type), c.Line, c.Name)
+	valueFormat, valueArgs := colorizeValue(c.Value)
+	args := append([]any{c.Line, c.Name}, valueArgs...)
+
+	fmtc.Printfn("{s}%4d:{!} {m*}%s{!} {s}={!} "+valueFormat+" "+getVarTypeDesc(c.Type), args...)
 	fmtc.Printfn("      %s", c.UnitedDesc())
 }
 
 // renderMethod prints variable info to console
 func renderVariable(v *script.Variable) {
-	fmtc.Printfn("{s}%4d:{!} {c*}%s{!} {s}={!} "+colorizeValue(v.Value)+" "+getVarTypeDesc(v.Type), v.Line, v.Name)
+	valueFormat, valueArgs := colorizeValue(v.Value)
+	args := append([]any{v.Line, v.Name}, valueArgs...)
+
+	fmtc.Printfn("{s}%4d:{!} {c*}%s{!} {s}={!} "+valueFormat+" "+getVarTypeDesc(v.Type), args...)
 	fmtc.Printfn("      %s", v.UnitedDesc())
 }
 
@@ -176,15 +182,34 @@ func renderMethod(m *script.Method, showExamples bool) {
 	}
 }
 
-// colorizeValue adds color tags based on variable value
-func colorizeValue(value string) string {
+// colorizeValue returns format fragment and arguments with colorized variable references
+func colorizeValue(value string) (string, []any) {
 	if !varExtractRegex.MatchString(value) {
-		return value
+		return "%s", []any{value}
 	}
 
-	return varExtractRegex.ReplaceAllStringFunc(value, func(v string) string {
-		return "{g}" + v + "{!}"
-	})
+	var format strings.Builder
+	var args []any
+	var lastIndex int
+
+	for _, loc := range varExtractRegex.FindAllStringIndex(value, -1) {
+		if loc[0] > lastIndex {
+			format.WriteString("%s")
+			args = append(args, value[lastIndex:loc[0]])
+		}
+
+		format.WriteString("{g}%s{!}")
+		args = append(args, value[loc[0]:loc[1]])
+
+		lastIndex = loc[1]
+	}
+
+	if lastIndex < len(value) {
+		format.WriteString("%s")
+		args = append(args, value[lastIndex:])
+	}
+
+	return format.String(), args
 }
 
 // getVarTypeDesc returns type description
