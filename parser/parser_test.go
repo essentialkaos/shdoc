@@ -8,7 +8,9 @@ package parser
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 import (
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/essentialkaos/shdoc/script"
@@ -445,10 +447,10 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[0].ResultCode, Equals, false)
 	c.Assert(doc.Methods[0].ResultEcho, IsNil)
 	c.Assert(doc.Methods[0].Example, HasLen, 0)
-	c.Assert(doc.Methods[0].Line, Equals, 78)
+	c.Assert(doc.Methods[0].Line, Equals, 80)
 	c.Assert(doc.Methods[0].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
-	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[0].HasExample(), Equals, false)
 	c.Assert(doc.Methods[0].UnitedDesc(), Equals, "This is desc for method #1. Second line of description. Third line of description. Fourth line of description.")
 
 	c.Assert(doc.Methods[1], NotNil)
@@ -528,7 +530,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[1].Example[0], Equals, "if [[ -f $file ]] ; then")
 	c.Assert(doc.Methods[1].Example[1], Equals, "  method2 123")
 	c.Assert(doc.Methods[1].Example[2], Equals, "fi")
-	c.Assert(doc.Methods[1].Line, Equals, 99)
+	c.Assert(doc.Methods[1].Line, Equals, 101)
 	c.Assert(doc.Methods[1].HasArguments(), Equals, true)
 	c.Assert(doc.Methods[1].HasEcho(), Equals, true)
 	c.Assert(doc.Methods[1].HasExample(), Equals, true)
@@ -547,7 +549,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[2].ResultCode, Equals, false)
 	c.Assert(doc.Methods[2].ResultEcho, IsNil)
 	c.Assert(doc.Methods[2].Example, HasLen, 0)
-	c.Assert(doc.Methods[2].Line, Equals, 110)
+	c.Assert(doc.Methods[2].Line, Equals, 112)
 	c.Assert(doc.Methods[2].HasArguments(), Equals, true)
 	c.Assert(doc.Methods[2].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[2].HasExample(), Equals, false)
@@ -560,7 +562,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[3].ResultCode, Equals, false)
 	c.Assert(doc.Methods[3].ResultEcho, IsNil)
 	c.Assert(doc.Methods[3].Example, HasLen, 0)
-	c.Assert(doc.Methods[3].Line, Equals, 115)
+	c.Assert(doc.Methods[3].Line, Equals, 117)
 	c.Assert(doc.Methods[3].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[3].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[3].HasExample(), Equals, false)
@@ -573,7 +575,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[4].ResultCode, Equals, false)
 	c.Assert(doc.Methods[4].ResultEcho, IsNil)
 	c.Assert(doc.Methods[4].Example, HasLen, 0)
-	c.Assert(doc.Methods[4].Line, Equals, 121)
+	c.Assert(doc.Methods[4].Line, Equals, 123)
 	c.Assert(doc.Methods[4].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[4].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[4].HasExample(), Equals, false)
@@ -586,7 +588,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[5].ResultCode, Equals, false)
 	c.Assert(doc.Methods[5].ResultEcho, IsNil)
 	c.Assert(doc.Methods[5].Example, HasLen, 0)
-	c.Assert(doc.Methods[5].Line, Equals, 127)
+	c.Assert(doc.Methods[5].Line, Equals, 129)
 	c.Assert(doc.Methods[5].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[5].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[5].HasExample(), Equals, false)
@@ -605,7 +607,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[6].ResultCode, Equals, false)
 	c.Assert(doc.Methods[6].ResultEcho, IsNil)
 	c.Assert(doc.Methods[6].Example, HasLen, 0)
-	c.Assert(doc.Methods[6].Line, Equals, 134)
+	c.Assert(doc.Methods[6].Line, Equals, 136)
 	c.Assert(doc.Methods[6].HasArguments(), Equals, true)
 	c.Assert(doc.Methods[6].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[6].HasExample(), Equals, false)
@@ -619,7 +621,7 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[7].ResultEcho, IsNil)
 	c.Assert(doc.Methods[7].Example, HasLen, 1)
 	c.Assert(doc.Methods[7].Example[0], Equals, "method8 123")
-	c.Assert(doc.Methods[7].Line, Equals, 142)
+	c.Assert(doc.Methods[7].Line, Equals, 144)
 	c.Assert(doc.Methods[7].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[7].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[7].HasExample(), Equals, true)
@@ -632,9 +634,445 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[8].ResultCode, Equals, false)
 	c.Assert(doc.Methods[8].ResultEcho, IsNil)
 	c.Assert(doc.Methods[8].Example, HasLen, 0)
-	c.Assert(doc.Methods[8].Line, Equals, 148)
+	c.Assert(doc.Methods[8].Line, Equals, 150)
 	c.Assert(doc.Methods[8].HasArguments(), Equals, false)
 	c.Assert(doc.Methods[8].HasEcho(), Equals, false)
 	c.Assert(doc.Methods[8].HasExample(), Equals, false)
 	c.Assert(doc.Methods[8].UnitedDesc(), Equals, "This is desc for method #9.")
+}
+
+func (s *ParseSuite) TestMultilineDetection(c *C) {
+	values := map[string]bool{
+		`"value"`:           false,
+		`"value" # comment`: false,
+		`"value`:            true,
+		`"value\"`:          true,
+		`"value\\"`:         false,
+		`"value\\\"`:        true,
+		`"`:                 true,
+		`value`:             false,
+	}
+
+	for value, expected := range values {
+		c.Assert(isMultilineValue(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
+func (s *ParseSuite) TestMultilineValues(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Config with inline comment (String)
+cfg="value" # inline note
+
+# Escaped quote (String)
+esc="a\"b"
+
+# Multiline value (String)
+multi="first
+second" # trailing note
+
+# Real method
+realMethod() {
+  :
+}
+`
+	file := s.TmpDir + "/multiline.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Variables, HasLen, 3)
+	c.Assert(doc.Variables[0].Name, Equals, "cfg")
+	c.Assert(doc.Variables[0].Value, Equals, `"value" # inline note`)
+	c.Assert(doc.Variables[1].Name, Equals, "esc")
+	c.Assert(doc.Variables[1].Value, Equals, `"a\"b"`)
+	c.Assert(doc.Variables[2].Name, Equals, "multi")
+	c.Assert(doc.Variables[2].Value, Equals, `"firstsecond" # trailing note`)
+	c.Assert(doc.Methods, HasLen, 1)
+	c.Assert(doc.Methods[0].Name, Equals, "realMethod")
+	c.Assert(doc.Methods[0].Line, Equals, 14)
+}
+
+func (s *ParseSuite) TestTypeGuessing(c *C) {
+	cases := map[string]script.VariableType{
+		"true":  script.VAR_TYPE_BOOLEAN,
+		"false": script.VAR_TYPE_BOOLEAN,
+		"0":     script.VAR_TYPE_NUMBER,
+		"123":   script.VAR_TYPE_NUMBER,
+		"-123":  script.VAR_TYPE_NUMBER,
+		"+123":  script.VAR_TYPE_NUMBER,
+		"":      script.VAR_TYPE_UNKNOWN,
+		"abc":   script.VAR_TYPE_STRING,
+		"1.5":   script.VAR_TYPE_STRING,
+		"-":     script.VAR_TYPE_STRING,
+		"+":     script.VAR_TYPE_STRING,
+	}
+
+	for value, expected := range cases {
+		c.Assert(guessVariableType(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
+func (s *ParseSuite) TestArgumentsDetection(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Test description
+# Note: 1: this is description not arg
+foo() {
+  :
+}
+
+# Method with arguments
+#
+# 1: First argument (String)
+# *: Wildcard argument
+bar() {
+  :
+}
+`
+	file := s.TmpDir + "/arguments.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "foo")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{
+		"Test description",
+		"Note: 1: this is description not arg",
+	})
+	c.Assert(doc.Methods[0].Arguments, HasLen, 0)
+
+	c.Assert(doc.Methods[1].Name, Equals, "bar")
+	c.Assert(doc.Methods[1].Arguments, HasLen, 2)
+	c.Assert(doc.Methods[1].Arguments[0].Index, Equals, "1")
+	c.Assert(doc.Methods[1].Arguments[1].Index, Equals, "*")
+}
+
+func (s *ParseSuite) TestTypeCommentDetection(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Convert value (String) to number
+num=1
+
+# Actual type (Boolean)
+flag=""
+`
+	file := s.TmpDir + "/types.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Variables, HasLen, 2)
+
+	c.Assert(doc.Variables[0].Name, Equals, "num")
+	c.Assert(doc.Variables[0].Desc, DeepEquals, []string{"Convert value (String) to number"})
+	c.Assert(doc.Variables[0].Type, Equals, script.VariableType(script.VAR_TYPE_NUMBER))
+
+	c.Assert(doc.Variables[1].Name, Equals, "flag")
+	c.Assert(doc.Variables[1].Desc, DeepEquals, []string{"Actual type"})
+	c.Assert(doc.Variables[1].Type, Equals, script.VariableType(script.VAR_TYPE_BOOLEAN))
+
+	desc, varType := getVariableType([]string{"Typed value (String)   "})
+	c.Assert(desc, DeepEquals, []string{"Typed value"})
+	c.Assert(varType, Equals, script.VAR_TYPE_STRING)
+}
+
+func (s *ParseSuite) TestNegativeValueDetection(c *C) {
+	values := map[string]bool{
+		"none":                     true,
+		"None":                     true,
+		"no":                       true,
+		"No":                       true,
+		"not":                      true,
+		"Not":                      true,
+		"false":                    true,
+		"FALSE":                    true,
+		"False":                    true,
+		"No   ":                    true,
+		"Node name (String)":       false,
+		"Nothing special (String)": false,
+		"Nope":                     false,
+		"Notable":                  false,
+		"Nonetheless":              false,
+		"Falsehood":                false,
+		"No output":                false,
+		"Yes":                      false,
+	}
+
+	for value, expected := range values {
+		c.Assert(negativeValRegexp.MatchString(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
+func (s *ParseSuite) TestEchoNegativeValues(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Get node
+# Echo: Node name (String)
+getNode() {
+  :
+}
+
+# No echo
+# Echo: No
+noEcho() {
+  :
+}
+`
+	file := s.TmpDir + "/echo.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "getNode")
+	c.Assert(doc.Methods[0].HasEcho(), Equals, true)
+	c.Assert(doc.Methods[0].ResultEcho.Desc, DeepEquals, []string{"Node name"})
+	c.Assert(doc.Methods[0].ResultEcho.Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+
+	c.Assert(doc.Methods[1].Name, Equals, "noEcho")
+	c.Assert(doc.Methods[1].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[1].ResultEcho, IsNil)
+}
+
+type failingReader struct{}
+
+func (failingReader) Read(p []byte) (int, error) {
+	return 0, errors.New("read failed")
+}
+
+func (s *ParseSuite) TestLongLines(c *C) {
+	dir := c.MkDir()
+	file := dir + "/long.sh"
+	value := strings.Repeat("a", 128*1024)
+
+	data := "#!/usr/bin/env bash\n\n# Long value (String)\nLONG=\"" + value + "\"\n"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Constants, HasLen, 1)
+	c.Assert(doc.Constants[0].Name, Equals, "LONG")
+	c.Assert(doc.Constants[0].Value, Equals, "\""+value+"\"")
+}
+
+func (s *ParseSuite) TestScannerErrors(c *C) {
+	doc, errs := readData("script.sh", failingReader{})
+
+	c.Assert(doc, IsNil)
+	c.Assert(errs, HasLen, 1)
+	c.Assert(strings.Contains(errs[0].Error(), "read failed"), Equals, true)
+
+	dir := c.MkDir()
+	file := dir + "/too-long.sh"
+	value := strings.Repeat("a", MAX_LINE_SIZE+1)
+
+	data := "#!/usr/bin/env bash\n\n# Too long (String)\nTOO_LONG=\"" + value + "\"\n"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs = Parse(file)
+
+	c.Assert(doc, IsNil)
+	c.Assert(errs, HasLen, 1)
+	c.Assert(strings.Contains(errs[0].Error(), "token too long"), Equals, true)
+}
+
+func (s *ParseSuite) TestEmptyMethodFields(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Empty fields
+# Code:
+# Echo:
+# Example:
+emptyFields() {
+  :
+}
+
+# Other method
+# Code: Yes
+# Echo: Value (String)
+# Example:
+# other 1
+other() {
+  :
+}
+`
+	file := s.TmpDir + "/empty-fields.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "emptyFields")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{"Empty fields"})
+	c.Assert(doc.Methods[0].ResultCode, Equals, false)
+	c.Assert(doc.Methods[0].ResultEcho, IsNil)
+	c.Assert(doc.Methods[0].Example, IsNil)
+	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[0].HasExample(), Equals, false)
+
+	c.Assert(doc.Methods[1].Name, Equals, "other")
+	c.Assert(doc.Methods[1].ResultCode, Equals, true)
+	c.Assert(doc.Methods[1].ResultEcho, NotNil)
+	c.Assert(doc.Methods[1].ResultEcho.Desc, DeepEquals, []string{"Value"})
+	c.Assert(doc.Methods[1].ResultEcho.Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+	c.Assert(doc.Methods[1].Example, DeepEquals, []string{"other 1"})
+	c.Assert(doc.Methods[1].HasEcho(), Equals, true)
+	c.Assert(doc.Methods[1].HasExample(), Equals, true)
+}
+
+func (s *ParseSuite) TestCommentPrefixes(c *C) {
+	lines := []string{
+		"#!/usr/bin/env bash",
+		"",
+		"#About without space",
+		"# Second line",
+		"",
+		"\t# Tab indented comment",
+		"\t# Tab indented entity (String)",
+		"\ttabVar=\"1\"",
+		"",
+		"# Comment with tab delimiter",
+		"#\tTab comment",
+		"\ttabMethod() {",
+		"  :",
+		"}",
+	}
+
+	file := s.TmpDir + "/prefixes.sh"
+
+	err := os.WriteFile(file, []byte(strings.Join(lines, "\n")+"\n"), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.About, DeepEquals, []string{"About without space", "Second line"})
+
+	c.Assert(doc.Variables, HasLen, 1)
+	c.Assert(doc.Variables[0].Name, Equals, "tabVar")
+	c.Assert(doc.Variables[0].Value, Equals, `"1"`)
+	c.Assert(doc.Variables[0].Desc, DeepEquals, []string{
+		"Tab indented comment",
+		"Tab indented entity",
+	})
+	c.Assert(doc.Variables[0].Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+
+	c.Assert(doc.Methods, HasLen, 1)
+	c.Assert(doc.Methods[0].Name, Equals, "tabMethod")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{
+		"Comment with tab delimiter",
+		"Tab comment",
+	})
+}
+
+func (s *ParseSuite) TestAboutParsing(c *C) {
+	dir := c.MkDir()
+
+	write := func(name, data string) string {
+		file := dir + "/" + name
+
+		err := os.WriteFile(file, []byte(data), 0644)
+		c.Assert(err, IsNil)
+
+		return file
+	}
+
+	doc, errs := Parse(write("no-shebang.sh", "# First line about\n# Second line about"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"First line about", "Second line about"})
+
+	doc, errs = Parse(write("second-block.sh", "# First about block\n\n# Second block\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"First about block"})
+	c.Assert(doc.Constants, HasLen, 1)
+
+	doc, errs = Parse(write("after-code.sh", "#!/usr/bin/env bash\n\necho hello\n\n# Not about\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.HasAbout(), Equals, false)
+	c.Assert(doc.Constants, HasLen, 1)
+
+	doc, errs = Parse(write("shebang.sh", "#!/usr/bin/env bash\n\n# Shebang about\n\n# Constant description\nC=1\n"))
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc.About, DeepEquals, []string{"Shebang about"})
+	c.Assert(doc.Constants, HasLen, 1)
+}
+
+func (s *ParseSuite) TestBashDeclarations(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Exported setting (String)
+export exportedVar="value"
+
+# Readonly constant (Number)
+readonly LIMIT=10
+
+# Local value (String)
+local localVar="local"
+
+# Function with keyword
+function doWork() {
+  :
+}
+
+# Function with space before parentheses
+spaceFunc () {
+  :
+}
+`
+	file := s.TmpDir + "/declarations.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+
+	c.Assert(doc.Variables, HasLen, 2)
+	c.Assert(doc.Variables[0].Name, Equals, "exportedVar")
+	c.Assert(doc.Variables[0].Value, Equals, `"value"`)
+	c.Assert(doc.Variables[1].Name, Equals, "localVar")
+	c.Assert(doc.Variables[1].Value, Equals, `"local"`)
+
+	c.Assert(doc.Constants, HasLen, 1)
+	c.Assert(doc.Constants[0].Name, Equals, "LIMIT")
+	c.Assert(doc.Constants[0].Value, Equals, "10")
+	c.Assert(doc.Constants[0].Type, Equals, script.VariableType(script.VAR_TYPE_NUMBER))
+
+	c.Assert(doc.Methods, HasLen, 2)
+	c.Assert(doc.Methods[0].Name, Equals, "doWork")
+	c.Assert(doc.Methods[1].Name, Equals, "spaceFunc")
 }

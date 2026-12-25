@@ -8,35 +8,45 @@ package template
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 import (
+	"errors"
 	"fmt"
+	htmltemplate "html/template"
+	"io"
+	"io/fs"
 	"os"
-	"text/template"
+	"path/filepath"
+	"strings"
+	texttemplate "text/template"
 
 	"github.com/essentialkaos/ek/v14/fmtc"
 	"github.com/essentialkaos/ek/v14/fmtutil"
 	"github.com/essentialkaos/ek/v14/fsutil"
-	"github.com/essentialkaos/ek/v14/path"
 
 	"github.com/essentialkaos/shdoc/script"
+	"github.com/essentialkaos/shdoc/templates"
 )
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// Render prints script info into terminal
-func Render(doc *script.Document, tmpl, output string) error {
-	templateFile := getPathToTemplate(tmpl)
+type templateExecutor interface {
+	Execute(w io.Writer, data any) error
+}
 
-	if templateFile == "" {
-		return fmt.Errorf("Can't find template %q", tmpl)
+// ////////////////////////////////////////////////////////////////////////////////// //
+
+// Render renders script documentation to output file using given template
+func Render(doc *script.Document, tmpl, output string) error {
+	if doc == nil {
+		return fmt.Errorf("document is nil")
 	}
 
-	t, err := readTemplate(templateFile)
+	t, err := readTemplate(tmpl, output)
 
 	if err != nil {
 		return err
 	}
 
-	fd, err := os.OpenFile(output, os.O_CREATE|os.O_WRONLY, 0644)
+	fd, err := os.OpenFile(output, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 
 	if err != nil {
 		return err
@@ -57,47 +67,88 @@ func Render(doc *script.Document, tmpl, output string) error {
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// getPathToTemplate returns path to template file
-func getPathToTemplate(tmpl string) string {
+// readTemplate reads template from file or embedded templates
+func readTemplate(tmpl, output string) (templateExecutor, error) {
 	if fsutil.IsExist(tmpl) {
-		return tmpl
+		err := fsutil.ValidatePerms("FRS", tmpl)
+
+		if err != nil {
+			return nil, err
+		}
+
+		templateData, err := os.ReadFile(tmpl)
+
+		if err != nil {
+			return nil, err
+		}
+
+		return parseTemplate(templateData, isHTMLFile(tmpl) || isHTMLFile(output))
 	}
 
-	templateFile := path.Join(
-		os.Getenv("GOPATH"),
-		"src/github.com/essentialkaos/shdoc/templates",
-		tmpl+".tpl",
-	)
+	templateData, err := templates.FS.ReadFile(tmpl + ".tpl")
 
-	if fsutil.IsExist(templateFile) {
-		return templateFile
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) {
+			return nil, fmt.Errorf("can't find template %q", tmpl)
+		}
+
+		return nil, err
 	}
 
-	return ""
+	return parseTemplate(templateData, tmpl == "html")
 }
 
-// readTemplate reads template
-func readTemplate(templateFile string) (*template.Template, error) {
-	err := fsutil.ValidatePerms("FRS", templateFile)
-
-	if err != nil {
-		return nil, err
+// parseTemplate parses template data
+func parseTemplate(data []byte, html bool) (templateExecutor, error) {
+	if html {
+		return htmltemplate.New("Template").Parse(string(data))
 	}
 
-	templateData, err := os.ReadFile(templateFile)
+	tmpl := texttemplate.New("Template").Funcs(texttemplate.FuncMap{
+		"mdCode": markdownCode,
+	})
 
-	if err != nil {
-		return nil, err
+	return tmpl.Parse(string(data))
+}
+
+// markdownCode wraps value into Markdown inline code span
+func markdownCode(value string) string {
+	maxRun := 0
+	run := 0
+
+	for _, r := range value {
+		if r == '`' {
+			run++
+
+			if run > maxRun {
+				maxRun = run
+			}
+
+			continue
+		}
+
+		run = 0
 	}
 
-	tmpl := template.New("Template")
+	fence := strings.Repeat("`", maxRun+1)
 
-	return tmpl.Parse(string(templateData))
+	if strings.HasPrefix(value, "`") || strings.HasSuffix(value, "`") {
+		return fence + " " + value + " " + fence
+	}
+
+	return fence + value + fence
+}
+
+// isHTMLFile returns true if path has HTML file extension
+func isHTMLFile(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+
+	return ext == ".html" || ext == ".htm"
 }
 
 // printDocumentStats prints information about document
 func printDocumentStats(doc *script.Document, output string) {
-	fmtutil.Separator(false, doc.Title)
+	fmtutil.Separator(false, fmtc.Clean(doc.Title))
 
 	fmtc.Printfn("  {*}Constants:{!} %d", len(doc.Constants))
 	fmtc.Printfn("  {*}Variables:{!} %d", len(doc.Variables))

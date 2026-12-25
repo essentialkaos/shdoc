@@ -34,16 +34,19 @@ const (
 	ENT_TYPE_CONSTANT EntityType = 3
 )
 
+// MAX_LINE_SIZE is the maximum script line size supported by parser
+const MAX_LINE_SIZE = 1024 * 1024
+
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 var (
-	methodRegExp      = regexp.MustCompile(`^([a-zA-Z0-9._]{1,})\(\)`)
-	variableRegExp    = regexp.MustCompile(`^([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
+	methodRegExp      = regexp.MustCompile(`^(?:function[ \t]+)?([a-zA-Z0-9._]{1,})[ \t]*\(\)`)
+	variableRegExp    = regexp.MustCompile(`^(?:export[ \t]+|readonly[ \t]+|local[ \t]+)?([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
 	constantRegExp    = regexp.MustCompile(`^[A-Z0-9_]{1,}$`)
-	numberRegExp      = regexp.MustCompile(`^[0-9]{1,}$`)
-	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)`)
-	methodArgRegExp   = regexp.MustCompile(`([0-9]{1,}|\*):[ ]{0,}(.*)`)
-	negativeValRegexp = regexp.MustCompile(`^((N|n)one|(N|n)o(t|)|(F|f)alse)`)
+	numberRegExp      = regexp.MustCompile(`^[+-]?[0-9]{1,}$`)
+	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)[ ]*$`)
+	methodArgRegExp   = regexp.MustCompile(`^([0-9]{1,}|\*):[ ]{0,}(.*)`)
+	negativeValRegexp = regexp.MustCompile(`(?i)^(none|no(?:t)?|false)[ ]*$`)
 
 	shellcheckRegexp = regexp.MustCompile(`\# +shellcheck +disable\=`)
 )
@@ -52,12 +55,12 @@ var ignoreTags = []string{"private", "PRIVATE", "-"}
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// Parse method parse given file and return document struct and slice with errors
+// Parse parses given file and returns document struct and slice with errors
 func Parse(file string) (*script.Document, errors.Errors) {
 	fd, err := os.OpenFile(file, os.O_RDONLY, 0)
 
 	if err != nil {
-		return nil, errors.Errors{fmt.Errorf("Can't open script file: %v", err)}
+		return nil, errors.Errors{fmt.Errorf("can't open script file: %w", err)}
 	}
 
 	defer fd.Close()
@@ -70,25 +73,27 @@ func Parse(file string) (*script.Document, errors.Errors) {
 // readData reads file data
 func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 64*1024), MAX_LINE_SIZE)
 
 	var buffer []string
 	var methodsSection bool
 	var lineNum int
 
 	doc := &script.Document{Title: filepath.Base(file)}
+	canParseAbout := true
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		line = strings.TrimLeft(line, " ")
+		line = strings.TrimLeft(line, " \t")
 
 		lineNum++
 
-		if lineNum == 1 || shellcheckRegexp.MatchString(line) {
+		if (lineNum == 1 && strings.HasPrefix(line, "#!")) || shellcheckRegexp.MatchString(line) {
 			continue
 		}
 
 		if line == "" {
-			if buffer != nil && !doc.IsValid() {
+			if buffer != nil && canParseAbout && doc.About == nil {
 				doc.About = getCleanData(buffer)
 			}
 
@@ -105,9 +110,14 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 		}
 
 		if line[0] == '#' {
-			buffer = append(buffer, line[2:])
+			text := strings.TrimPrefix(line, "#")
+			text = strings.TrimPrefix(text, " ")
+			text = strings.TrimPrefix(text, "\t")
+			buffer = append(buffer, text)
 			continue
 		}
+
+		canParseAbout = false
 
 		t, name, value := parseEntity(line)
 
@@ -152,21 +162,21 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 				continue
 			}
 
+			v.Line = lineNum
+
 			// Append multiline parts to value
 			if isMultilineValue(value) {
-			MULTIPART:
 				for scanner.Scan() {
 					valuePart := scanner.Text()
 
 					v.Value += valuePart
+					lineNum++
 
-					if strutil.Tail(valuePart, 1) == "\"" {
-						break MULTIPART
+					if hasClosingQuote(valuePart) {
+						break
 					}
 				}
 			}
-
-			v.Line = lineNum
 
 			// Variables MUST have description
 			if len(v.Desc) != 0 {
@@ -181,11 +191,19 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 		}
 	}
 
+	err := scanner.Err()
+	if err != nil {
+		return nil, errors.Errors{fmt.Errorf("can't read script file: %w", err)}
+	}
+
+	if buffer != nil && canParseAbout && doc.About == nil {
+		doc.About = getCleanData(buffer)
+	}
+
 	return doc, nil
 }
 
-// parseEntity method parse entity and return type, name and value of
-// entity
+// parseEntity parses entity and returns type, name and value of entity
 func parseEntity(data string) (EntityType, string, string) {
 	if methodRegExp.MatchString(data) {
 		md := methodRegExp.FindStringSubmatch(data)
@@ -205,8 +223,7 @@ func parseEntity(data string) (EntityType, string, string) {
 	return ENT_TYPE_UNKNOWN, "", ""
 }
 
-// parseVariableComment method parse variable comment data and return
-// variable struct
+// parseVariableComment parses variable comment data and returns variable struct
 func parseVariableComment(name, value string, data []string) *script.Variable {
 	if len(data) == 0 || slices.Contains(ignoreTags, strings.TrimRight(data[0], " ")) {
 		return nil
@@ -229,8 +246,7 @@ func parseVariableComment(name, value string, data []string) *script.Variable {
 	return variable
 }
 
-// parseMethodComment method parse method comment data and return
-// method struct
+// parseMethodComment parses method comment data and returns method struct
 func parseMethodComment(name string, data []string) *script.Method {
 	if len(data) == 0 || slices.Contains(ignoreTags, strings.TrimRight(data[0], " ")) {
 		return nil
@@ -256,7 +272,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 
 			retValue := strutil.Substr(line, 6, 99999)
 
-			if negativeValRegexp.MatchString(retValue) {
+			if strings.TrimSpace(retValue) == "" || negativeValRegexp.MatchString(retValue) {
 				continue
 			}
 
@@ -270,7 +286,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 
 			echoValue := strutil.Substr(line, 6, 99999)
 
-			if negativeValRegexp.MatchString(echoValue) {
+			if strings.TrimSpace(echoValue) == "" || negativeValRegexp.MatchString(echoValue) {
 				continue
 			}
 
@@ -282,7 +298,12 @@ func parseMethodComment(name string, data []string) *script.Method {
 				method.Desc = extractMethodDesc(data, index)
 			}
 
-			method.Example = getCleanData(data[index+1:])
+			example := getCleanData(data[index+1:])
+
+			if len(example) != 0 {
+				method.Example = example
+			}
+
 			break // Example is last part of comment
 		}
 	}
@@ -294,7 +315,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 	return method
 }
 
-// extractMethodDesc return description from all comment data
+// extractMethodDesc returns description from all comment data
 func extractMethodDesc(data []string, index int) []string {
 	if len(data) <= index {
 		return getCleanData(data)
@@ -303,8 +324,7 @@ func extractMethodDesc(data []string, index int) []string {
 	return getCleanData(data[:index])
 }
 
-// parseArgumentComment method parse given comment data and return
-// argument struct
+// parseArgumentComment parses given comment data and returns argument struct
 func parseArgumentComment(data string) *script.Argument {
 	argument := &script.Argument{}
 
@@ -340,13 +360,13 @@ func parseArgumentComment(data string) *script.Argument {
 	return argument
 }
 
-// guessVariableType try to guess variable type by value
+// guessVariableType tries to guess variable type by value
 func guessVariableType(data string) script.VariableType {
 	if data == "" {
 		return script.VAR_TYPE_UNKNOWN
 	}
 
-	if data == "true" {
+	if data == "true" || data == "false" {
 		return script.VAR_TYPE_BOOLEAN
 	}
 
@@ -357,8 +377,8 @@ func guessVariableType(data string) script.VariableType {
 	return script.VAR_TYPE_STRING
 }
 
-// getVariableType search in comment info about variable type and
-// return data without comment and varuable type
+// getVariableType searches for variable type in comment info and returns
+// data without comment and variable type
 func getVariableType(data []string) ([]string, script.VariableType) {
 	var result []string
 	var resultType script.VariableType
@@ -393,7 +413,7 @@ func getVariableType(data []string) ([]string, script.VariableType) {
 	return getCleanData(result), resultType
 }
 
-// getCleanData return removes empty lines and whitespaces at the
+// getCleanData removes empty lines and whitespaces at the
 // end of the line
 func getCleanData(data []string) []string {
 	if len(data) == 0 {
@@ -420,10 +440,28 @@ func getCleanData(data []string) []string {
 	return result
 }
 
-// isMultilineValue return true if value is multiline string
+// isMultilineValue returns true if value is a multiline string
 func isMultilineValue(value string) bool {
-	if strutil.Head(value, 1) == "\"" && strutil.Tail(value, 1) != "\"" {
-		return true
+	if strutil.Head(value, 1) != "\"" {
+		return false
+	}
+
+	return !hasClosingQuote(value[1:])
+}
+
+// hasClosingQuote returns true if data contains unescaped double quote
+func hasClosingQuote(data string) bool {
+	escaped := false
+
+	for _, r := range data {
+		switch {
+		case escaped:
+			escaped = false
+		case r == '\\':
+			escaped = true
+		case r == '"':
+			return true
+		}
 	}
 
 	return false

@@ -7,7 +7,11 @@ package script
 //                                                                                    //
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-import "github.com/essentialkaos/ek/v14/mathutil"
+import (
+	"strings"
+
+	"github.com/essentialkaos/ek/v14/mathutil"
+)
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
@@ -81,7 +85,7 @@ var (
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-// IsValid return false if document is nil or doesn't have any content
+// IsValid returns false if document is nil or doesn't have any content
 func (d *Document) IsValid() bool {
 	switch {
 	case d == nil:
@@ -93,7 +97,7 @@ func (d *Document) IsValid() bool {
 	return false
 }
 
-// HasAbout return true if about is present
+// HasAbout returns true if about is present
 func (d *Document) HasAbout() bool {
 	if d == nil {
 		return false
@@ -102,7 +106,7 @@ func (d *Document) HasAbout() bool {
 	return d.About != nil
 }
 
-// HasConstants return true if doc has constants info
+// HasConstants returns true if doc has constants info
 func (d *Document) HasConstants() bool {
 	if d == nil {
 		return false
@@ -111,7 +115,7 @@ func (d *Document) HasConstants() bool {
 	return d.Constants != nil
 }
 
-// HasVariables return true if doc has global variables info
+// HasVariables returns true if doc has global variables info
 func (d *Document) HasVariables() bool {
 	if d == nil {
 		return false
@@ -120,7 +124,7 @@ func (d *Document) HasVariables() bool {
 	return d.Variables != nil
 }
 
-// HasMethods return true if doc has methods info
+// HasMethods returns true if doc has methods info
 func (d *Document) HasMethods() bool {
 	if d == nil {
 		return false
@@ -129,7 +133,7 @@ func (d *Document) HasMethods() bool {
 	return d.Methods != nil
 }
 
-// TypeDesc return type description
+// TypeName returns type name
 func (a *Argument) TypeName(mod int) string {
 	if a == nil {
 		return ""
@@ -138,7 +142,7 @@ func (a *Argument) TypeName(mod int) string {
 	return getTypeName(a.Type, mod)
 }
 
-// IsString return true if type is string
+// IsString returns true if type is string
 func (a *Argument) IsString() bool {
 	if a == nil {
 		return false
@@ -147,7 +151,7 @@ func (a *Argument) IsString() bool {
 	return a.Type == VAR_TYPE_STRING
 }
 
-// IsNumber return true if type is number
+// IsNumber returns true if type is number
 func (a *Argument) IsNumber() bool {
 	if a == nil {
 		return false
@@ -156,7 +160,7 @@ func (a *Argument) IsNumber() bool {
 	return a.Type == VAR_TYPE_NUMBER
 }
 
-// IsBoolean return true if type is boolean
+// IsBoolean returns true if type is boolean
 func (a *Argument) IsBoolean() bool {
 	if a == nil {
 		return false
@@ -165,7 +169,7 @@ func (a *Argument) IsBoolean() bool {
 	return a.Type == VAR_TYPE_BOOLEAN
 }
 
-// IsUnknown return true if type is unknown
+// IsUnknown returns true if type is unknown
 func (a *Argument) IsUnknown() bool {
 	if a == nil {
 		return false
@@ -174,7 +178,7 @@ func (a *Argument) IsUnknown() bool {
 	return a.Type == VAR_TYPE_UNKNOWN
 }
 
-// TypeDesc return type description
+// TypeName returns type name
 func (v *Variable) TypeName(mod int) string {
 	if v == nil {
 		return ""
@@ -183,7 +187,7 @@ func (v *Variable) TypeName(mod int) string {
 	return getTypeName(v.Type, mod)
 }
 
-// IsString return true if type is string
+// IsString returns true if type is string
 func (v *Variable) IsString() bool {
 	if v == nil {
 		return false
@@ -192,7 +196,7 @@ func (v *Variable) IsString() bool {
 	return v.Type == VAR_TYPE_STRING
 }
 
-// IsNumber return true if type is number
+// IsNumber returns true if type is number
 func (v *Variable) IsNumber() bool {
 	if v == nil {
 		return false
@@ -201,7 +205,7 @@ func (v *Variable) IsNumber() bool {
 	return v.Type == VAR_TYPE_NUMBER
 }
 
-// IsBoolean return true if type is boolean
+// IsBoolean returns true if type is boolean
 func (v *Variable) IsBoolean() bool {
 	if v == nil {
 		return false
@@ -210,7 +214,7 @@ func (v *Variable) IsBoolean() bool {
 	return v.Type == VAR_TYPE_BOOLEAN
 }
 
-// IsUnknown return true if type is unknown
+// IsUnknown returns true if type is unknown
 func (v *Variable) IsUnknown() bool {
 	if v == nil {
 		return false
@@ -219,7 +223,7 @@ func (v *Variable) IsUnknown() bool {
 	return v.Type == VAR_TYPE_UNKNOWN
 }
 
-// UnitedDesc return united description string
+// UnitedDesc returns united description string
 func (v *Variable) UnitedDesc() string {
 	if v == nil {
 		return ""
@@ -228,16 +232,16 @@ func (v *Variable) UnitedDesc() string {
 	return mergeDesc(v.Desc)
 }
 
-// HasArguments return true if method has arguments
+// HasArguments returns true if method has arguments
 func (m *Method) HasArguments() bool {
 	if m == nil {
 		return false
 	}
 
-	return m.Arguments != nil
+	return len(m.Arguments) != 0
 }
 
-// HasEcho return true if method echoed some data
+// HasEcho returns true if method echoed some data
 func (m *Method) HasEcho() bool {
 	if m == nil {
 		return false
@@ -246,16 +250,16 @@ func (m *Method) HasEcho() bool {
 	return m.ResultEcho != nil
 }
 
-// HasExample return true if method has code usage example
+// HasExample returns true if method has code usage example
 func (m *Method) HasExample() bool {
 	if m == nil {
 		return false
 	}
 
-	return m.Example != nil
+	return len(m.Example) != 0
 }
 
-// UnitedDesc return united description string
+// UnitedDesc returns united description string
 func (m *Method) UnitedDesc() string {
 	if m == nil {
 		return ""
@@ -284,21 +288,19 @@ func getTypeName(t VariableType, mod int) string {
 
 // mergeDesc merges description lines to one string
 func mergeDesc(data []string) string {
-	var result string
+	var builder strings.Builder
 
-	dataLen := len(data)
-
-	for index, line := range data {
+	for _, line := range data {
 		if line == "" {
 			continue
 		}
 
-		result += line
-
-		if index < dataLen-1 {
-			result += " "
+		if builder.Len() != 0 {
+			builder.WriteByte(' ')
 		}
+
+		builder.WriteString(line)
 	}
 
-	return result
+	return builder.String()
 }

@@ -24,12 +24,14 @@ The format is designed to be minimally intrusive: documentation blocks are plain
 
 A shdoc block is a contiguous sequence of `#`-prefixed lines placed **immediately above** the function or variable declaration it documents. The block ends at the first non-comment line.
 
+Method names may contain letters, digits, `.`, and `_`; variable and constant names additionally allow `[...]` array keys. Documented variables and constants must appear before the first documented method; definitions after the first method are ignored. Names containing only uppercase letters, digits, and `_` are treated as constants; other valid names are treated as variables.
+
 ```bash
 # Short one-line description of what this does
 #
 # 1: First argument name (Type)
 # 2: Second argument name (Type) [Optional]
-# *: Variadic arguments (Type)
+# *: Remaining arguments (Type)
 #
 # Code: Yes
 # Echo: No
@@ -64,9 +66,9 @@ Documents positional arguments passed to the function. Each parameter occupies o
 # N: Name (Type) [Optional]
 ```
 
-- **N** — positional index (`1`, `2`, `3`, …), or `*` for variadic (all remaining arguments)
+- **N** — positional index (`1`, `2`, `3`, …), or `*` for a wildcard argument receiving all remaining arguments (all arguments when no positional arguments precede it)
 - **Name** — human-readable parameter name
-- **Type** — one of the [standard types](#type-system) in parentheses
+- **Type** — one of the [standard types](#type-system) in parentheses; the conventional `(List)` annotation may be used for wildcard arguments that handle all arguments passed to the method
 - **[Optional]** — literal suffix when the argument may be omitted
 
 ```bash
@@ -75,11 +77,17 @@ Documents positional arguments passed to the function. Each parameter occupies o
 # *: Additional flags (String)
 ```
 
+A wildcard argument that receives all arguments passed to the method may include the conventional `(List)` annotation. It is a human-readable convention, not a parsed scalar type, and remains part of the argument description:
+
+```bash
+# *: Apps (List)
+```
+
 If the function takes no parameters, this section is omitted entirely.
 
 ### 3. Return Value Fields
 
-Two mandatory fields describe what the function communicates back to the caller:
+Two fields describe what the function communicates back to the caller. They are optional but recommended:
 
 | Field   | Allowed values     | Meaning                                              |
 |---------|--------------------|------------------------------------------------------|
@@ -143,7 +151,7 @@ When both a dash marker and a description are present, the dash occupies a line 
 
 ## Variable and Constant Documentation
 
-Scalar variables and constants are documented with a single-line comment placed **immediately above** the declaration:
+Scalar variables and constants are documented with a comment block (one or more `#` lines) placed **immediately above** the declaration:
 
 ```bash
 # Status code for working service
@@ -165,7 +173,7 @@ TMP_TEMPLATE="/tmp/kaosv.XXXXXXXX"
 
 ### Associative Array / Config Key Documentation
 
-Keys of associative arrays used as configuration objects follow the same single-line pattern:
+Keys of associative arrays used as configuration objects follow the same comment block pattern:
 
 ```bash
 # Enable/disable colored output (Boolean)
@@ -177,16 +185,18 @@ kv[log]=""
 
 ## Type System
 
-shdoc uses a small set of standard type names. Types are always written in **Title Case** inside parentheses.
+shdoc uses a small set of standard scalar type names (`String`, `Number`, `Boolean`). Types are always written in **Title Case** inside parentheses.
+
+When a type annotation is omitted, the parser guesses the type of a variable value: `true` or `false` → `Boolean`; a decimal integer with an optional `+` or `-` sign → `Number`; an empty value → unknown; anything else → `String`.
 
 | Type      | Description                                                                          |
 |-----------|--------------------------------------------------------------------------------------|
 | `String`  | A text value                                                                         |
-| `Number`  | An integer value                                                                     |
+| `Number`  | An integer value (decimal with an optional `+` or `-` sign)                          |
 | `Boolean` | A true/false value (`true`/`false` for variables; exit code semantics for `Code:`)   |
-| `List`    | A space-separated list of values                                                     |
+| `List`    | A conventional annotation for wildcard arguments (`*:`) that handle all arguments passed to the method; not a parsed scalar type |
 
-For `Echo` return values, the type follows the description in parentheses:
+For `Echo` return values, the type, when provided, follows the description in parentheses:
 
 ```bash
 # Echo: Owner name (String)
@@ -277,9 +287,9 @@ Visual separator lines of repeated `#` characters may be used to divide logical 
 |-------------|-----------------|-----------------|-----------------------------------------|
 | Description | Yes             | Functions, Vars | Plain text, one or more `#` lines       |
 | `N:`        | When args exist | Functions       | `# N: Name (Type) [Optional]`           |
-| `*:`        | When variadic   | Functions       | `# *: Name (Type)`                      |
-| `Code:`     | Yes             | Functions       | `# Code: Yes` or `# Code: No`           |
-| `Echo:`     | Yes             | Functions       | `# Echo: Description (Type)` or `No`   |
+| `*:`        | When wildcard args exist | Functions | `# *: Name (Type)`                    |
+| `Code:`     | No (recommended) | Functions      | `# Code: Yes` or `# Code: No`           |
+| `Echo:`     | No (recommended) | Functions      | `# Echo: Description (Type)` or `No`   |
 | `Example:`  | No              | Functions       | `# Example:` followed by code lines    |
 | `# -`       | No              | Any entity      | First line of block to mark as private |
 
@@ -296,23 +306,45 @@ getPid() {
 
 ---
 
+## Accepted Extensions / Parser Leniency
+
+The parser accepts the following forms in addition to the strict syntax above:
+
+- **Comment prefixes:** `#` may be followed by one space, one tab, or directly by text (`#Text`, `#\tText`); leading spaces and tabs are ignored.
+- **Declaration prefixes:** `export`, `readonly`, and `local` may precede variable/constant declarations.
+- **Function forms:** `name()`, `name ()`, `function name()`, and `function name ()` are accepted.
+- **Private marker aliases:** `# private` and `# PRIVATE` are equivalent to `# -`.
+- **Shellcheck directives:** lines matching `# shellcheck disable=` are skipped anywhere in the script.
+- **Multiline values:** a quoted variable value may span multiple lines until an unescaped closing `"`.
+- **Return fields:** `Code:` and `Echo:` are optional, may appear in either order, and blank values are ignored. Negative values `No`, `None`, `Not`, and `False` are matched case-insensitively with optional trailing spaces; an untyped `Echo` description is accepted with an unknown type.
+- **Examples:** `Example:` consumes all following comment lines in the block and must be the last section.
+
 ## Grammar (EBNF)
 
 ```ebnf
-doc_block        = private_marker? description_block? param_section? return_section example_section?
-private_marker   = "# -" newline blank_comment
-description_block = description_line+ blank_comment
+doc_block         = private_marker? description_block? param_section? return_section? example_section?
+private_marker    = "# -" newline blank_comment?
+description_block = description_line+ blank_comment?
 description_line  = "# " text newline
-blank_comment    = "#" newline
-param_section    = param_line+ blank_comment
-param_line       = "# " index ": " name " (" type ")" optional_marker? newline
-index            = digit+ | "*"
-optional_marker  = " [Optional]"
-return_section   = code_line echo_line blank_comment?
-code_line        = "# Code: " ("Yes" | "No") newline
-echo_line        = "# Echo: " (return_desc | "No") newline
-return_desc      = text " (" type ")"
-example_section  = "# Example:" newline example_line+
-example_line     = "# " code newline
-type             = "String" | "Number" | "Boolean" | "List"
+blank_comment     = "#" newline
+param_section     = param_line+ blank_comment?
+param_line        = "# " index ": " name " (" arg_type ")" optional_marker? newline
+index             = digit+ | "*"
+optional_marker   = " [Optional]"
+return_section    = (code_line | echo_line)+ blank_comment?
+code_line         = "# Code: " ("Yes" | negative_value) newline
+echo_line         = "# Echo: " (return_desc | negative_value) newline
+return_desc       = text (" (" type ")")?
+negative_value    = "No" | "None" | "Not" | "False"
+example_section   = "# Example:" newline example_line+
+example_line      = "# " code newline
+type              = "String" | "Number" | "Boolean"
+arg_type          = type | "List"
 ```
+
+**Notes:**
+
+- `blank_comment` separators are optional between sections and at the end of a block.
+- `Code:` and `Echo:` may appear in either order and either may be omitted.
+- `(List)` is a conventional annotation for wildcard arguments and is not a parsed scalar type.
+- Negative values are matched case-insensitively with optional trailing spaces.

@@ -140,4 +140,31 @@ func (s *ScriptSuite) TestHelpers(c *C) {
 	c.Assert(m.HasEcho(), Equals, true)
 	c.Assert(m.HasExample(), Equals, true)
 	c.Assert(m.UnitedDesc(), Equals, "M1 D")
+
+	emptyMethod := &Method{
+		Arguments: []*Argument{},
+		Example:   []string{},
+	}
+
+	c.Assert(emptyMethod.HasArguments(), Equals, false)
+	c.Assert(emptyMethod.HasEcho(), Equals, false)
+	c.Assert(emptyMethod.HasExample(), Equals, false)
+}
+
+func (s *ScriptSuite) TestMergeDesc(c *C) {
+	cases := []struct {
+		desc     []string
+		expected string
+	}{
+		{[]string{"A", ""}, "A"},
+		{[]string{"A", "", ""}, "A"},
+		{[]string{"", "A", "", "B"}, "A B"},
+		{[]string{"V1", "", "D"}, "V1 D"},
+		{[]string{}, ""},
+		{[]string{"", ""}, ""},
+	}
+
+	for _, item := range cases {
+		c.Assert(mergeDesc(item.desc), Equals, item.expected, Commentf("desc %#v", item.desc))
+	}
 }
