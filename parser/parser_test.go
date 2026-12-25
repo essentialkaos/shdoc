@@ -930,3 +930,49 @@ other() {
 	c.Assert(doc.Methods[1].HasEcho(), Equals, true)
 	c.Assert(doc.Methods[1].HasExample(), Equals, true)
 }
+
+func (s *ParseSuite) TestCommentPrefixes(c *C) {
+	lines := []string{
+		"#!/usr/bin/env bash",
+		"",
+		"#About without space",
+		"# Second line",
+		"",
+		"\t# Tab indented comment",
+		"\t# Tab indented entity (String)",
+		"\ttabVar=\"1\"",
+		"",
+		"# Comment with tab delimiter",
+		"#\tTab comment",
+		"\ttabMethod() {",
+		"  :",
+		"}",
+	}
+
+	file := s.TmpDir + "/prefixes.sh"
+
+	err := os.WriteFile(file, []byte(strings.Join(lines, "\n")+"\n"), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.About, DeepEquals, []string{"About without space", "Second line"})
+
+	c.Assert(doc.Variables, HasLen, 1)
+	c.Assert(doc.Variables[0].Name, Equals, "tabVar")
+	c.Assert(doc.Variables[0].Value, Equals, `"1"`)
+	c.Assert(doc.Variables[0].Desc, DeepEquals, []string{
+		"Tab indented comment",
+		"Tab indented entity",
+	})
+	c.Assert(doc.Variables[0].Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+
+	c.Assert(doc.Methods, HasLen, 1)
+	c.Assert(doc.Methods[0].Name, Equals, "tabMethod")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{
+		"Comment with tab delimiter",
+		"Tab comment",
+	})
+}

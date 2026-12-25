@@ -83,7 +83,7 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		line = strings.TrimLeft(line, " ")
+		line = strings.TrimLeft(line, " \t")
 
 		lineNum++
 
@@ -109,7 +109,10 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 		}
 
 		if line[0] == '#' {
-			buffer = append(buffer, line[2:])
+			text := strings.TrimPrefix(line, "#")
+			text = strings.TrimPrefix(text, " ")
+			text = strings.TrimPrefix(text, "\t")
+			buffer = append(buffer, text)
 			continue
 		}
 
