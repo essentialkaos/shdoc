@@ -10,9 +10,13 @@ package template
 import (
 	"errors"
 	"fmt"
+	htmltemplate "html/template"
+	"io"
 	"io/fs"
 	"os"
-	"text/template"
+	"path/filepath"
+	"strings"
+	texttemplate "text/template"
 
 	"github.com/essentialkaos/ek/v14/fmtc"
 	"github.com/essentialkaos/ek/v14/fmtutil"
@@ -24,9 +28,15 @@ import (
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
+type templateExecutor interface {
+	Execute(w io.Writer, data any) error
+}
+
+// ////////////////////////////////////////////////////////////////////////////////// //
+
 // Render renders script documentation to output file using given template
 func Render(doc *script.Document, tmpl, output string) error {
-	t, err := readTemplate(tmpl)
+	t, err := readTemplate(tmpl, output)
 
 	if err != nil {
 		return err
@@ -54,7 +64,7 @@ func Render(doc *script.Document, tmpl, output string) error {
 // ////////////////////////////////////////////////////////////////////////////////// //
 
 // readTemplate reads template from file or embedded templates
-func readTemplate(tmpl string) (*template.Template, error) {
+func readTemplate(tmpl, output string) (templateExecutor, error) {
 	if fsutil.IsExist(tmpl) {
 		err := fsutil.ValidatePerms("FRS", tmpl)
 
@@ -68,7 +78,7 @@ func readTemplate(tmpl string) (*template.Template, error) {
 			return nil, err
 		}
 
-		return parseTemplate(templateData)
+		return parseTemplate(templateData, isHTMLFile(tmpl) || isHTMLFile(output))
 	}
 
 	templateData, err := templates.FS.ReadFile(tmpl + ".tpl")
@@ -81,14 +91,23 @@ func readTemplate(tmpl string) (*template.Template, error) {
 		return nil, err
 	}
 
-	return parseTemplate(templateData)
+	return parseTemplate(templateData, tmpl == "html")
 }
 
 // parseTemplate parses template data
-func parseTemplate(data []byte) (*template.Template, error) {
-	tmpl := template.New("Template")
+func parseTemplate(data []byte, html bool) (templateExecutor, error) {
+	if html {
+		return htmltemplate.New("Template").Parse(string(data))
+	}
 
-	return tmpl.Parse(string(data))
+	return texttemplate.New("Template").Parse(string(data))
+}
+
+// isHTMLFile returns true if path has HTML file extension
+func isHTMLFile(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+
+	return ext == ".html" || ext == ".htm"
 }
 
 // printDocumentStats prints information about document
