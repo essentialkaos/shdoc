@@ -767,3 +767,66 @@ flag=""
 	c.Assert(desc, DeepEquals, []string{"Typed value"})
 	c.Assert(varType, Equals, script.VAR_TYPE_STRING)
 }
+
+func (s *ParseSuite) TestNegativeValueDetection(c *C) {
+	values := map[string]bool{
+		"none":                     true,
+		"None":                     true,
+		"no":                       true,
+		"No":                       true,
+		"not":                      true,
+		"Not":                      true,
+		"false":                    true,
+		"FALSE":                    true,
+		"False":                    true,
+		"No   ":                    true,
+		"Node name (String)":       false,
+		"Nothing special (String)": false,
+		"Nope":                     false,
+		"Notable":                  false,
+		"Nonetheless":              false,
+		"Falsehood":                false,
+		"No output":                false,
+		"Yes":                      false,
+	}
+
+	for value, expected := range values {
+		c.Assert(negativeValRegexp.MatchString(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
+func (s *ParseSuite) TestEchoNegativeValues(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Get node
+# Echo: Node name (String)
+getNode() {
+  :
+}
+
+# No echo
+# Echo: No
+noEcho() {
+  :
+}
+`
+	file := s.TmpDir + "/echo.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "getNode")
+	c.Assert(doc.Methods[0].HasEcho(), Equals, true)
+	c.Assert(doc.Methods[0].ResultEcho.Desc, DeepEquals, []string{"Node name"})
+	c.Assert(doc.Methods[0].ResultEcho.Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+
+	c.Assert(doc.Methods[1].Name, Equals, "noEcho")
+	c.Assert(doc.Methods[1].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[1].ResultEcho, IsNil)
+}
