@@ -69,7 +69,39 @@ func (s *TemplateSuite) TestMarkdownRendering(c *C) {
 
 	doc := &script.Document{
 		Title: "Title <b>&</b>",
-		About: []string{"About <script>alert(1)</script> &"},
+		About: []string{"First <script>alert(1)</script> &", "Second line."},
+		Constants: []*script.Variable{
+			{
+				Name:  "X",
+				Desc:  []string{"Desc <tag> &"},
+				Type:  script.VAR_TYPE_UNKNOWN,
+				Value: "`quoted`",
+				Line:  1,
+			},
+		},
+		Variables: []*script.Variable{
+			{
+				Name:  "var1",
+				Desc:  []string{"Var desc"},
+				Type:  script.VAR_TYPE_NUMBER,
+				Value: "1",
+				Line:  2,
+			},
+		},
+		Methods: []*script.Method{
+			{
+				Name: "foo",
+				Desc: []string{"Method desc"},
+				Arguments: []*script.Argument{
+					{Index: "1", Desc: "First", Type: script.VAR_TYPE_STRING},
+					{Index: "2", Desc: "Second", Type: script.VAR_TYPE_UNKNOWN, IsOptional: true},
+				},
+				ResultCode: true,
+				ResultEcho: &script.Variable{Desc: []string{"Echo value"}, Type: script.VAR_TYPE_NUMBER},
+				Example:    []string{"foo 1", "foo 2"},
+				Line:       3,
+			},
+		},
 	}
 
 	err := Render(doc, "markdown", output)
@@ -80,8 +112,20 @@ func (s *TemplateSuite) TestMarkdownRendering(c *C) {
 
 	markdown := string(data)
 
-	c.Assert(strings.Contains(markdown, "About <script>alert(1)</script> &"), Equals, true)
+	c.Assert(strings.Contains(markdown, "First <script>alert(1)</script> &\nSecond line."), Equals, true)
+	c.Assert(strings.Contains(markdown, "First <script>alert(1)</script> &Second line."), Equals, false)
 	c.Assert(strings.Contains(markdown, "&lt;script&gt;"), Equals, false)
+
+	c.Assert(strings.Contains(markdown, "* `` X = `quoted` `` Desc <tag> &"), Equals, true)
+	c.Assert(strings.Contains(markdown, "(__)"), Equals, false)
+	c.Assert(strings.Contains(markdown, "* `var1 = 1` Var desc (_Number_)"), Equals, true)
+
+	c.Assert(strings.Contains(markdown, "`foo` - Method desc"), Equals, true)
+	c.Assert(strings.Contains(markdown, "* 1: First (_String_)"), Equals, true)
+	c.Assert(strings.Contains(markdown, "* 2: Second [Optional]"), Equals, true)
+	c.Assert(strings.Contains(markdown, "* **Code:** 0 - ok, 1 - not ok"), Equals, true)
+	c.Assert(strings.Contains(markdown, "* **Echo:** Echo value (_Number_)"), Equals, true)
+	c.Assert(strings.Contains(markdown, "* **Example:**\n  ```\n  foo 1\n  foo 2\n  ```"), Equals, true)
 }
 
 func (s *TemplateSuite) TestCustomTemplates(c *C) {

@@ -100,7 +100,39 @@ func parseTemplate(data []byte, html bool) (templateExecutor, error) {
 		return htmltemplate.New("Template").Parse(string(data))
 	}
 
-	return texttemplate.New("Template").Parse(string(data))
+	tmpl := texttemplate.New("Template").Funcs(texttemplate.FuncMap{
+		"mdCode": markdownCode,
+	})
+
+	return tmpl.Parse(string(data))
+}
+
+// markdownCode wraps value into Markdown inline code span
+func markdownCode(value string) string {
+	maxRun := 0
+	run := 0
+
+	for _, r := range value {
+		if r == '`' {
+			run++
+
+			if run > maxRun {
+				maxRun = run
+			}
+
+			continue
+		}
+
+		run = 0
+	}
+
+	fence := strings.Repeat("`", maxRun+1)
+
+	if strings.HasPrefix(value, "`") || strings.HasSuffix(value, "`") {
+		return fence + " " + value + " " + fence
+	}
+
+	return fence + value + fence
 }
 
 // isHTMLFile returns true if path has HTML file extension
