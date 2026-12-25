@@ -734,3 +734,36 @@ bar() {
 	c.Assert(doc.Methods[1].Arguments[0].Index, Equals, "1")
 	c.Assert(doc.Methods[1].Arguments[1].Index, Equals, "*")
 }
+
+func (s *ParseSuite) TestTypeCommentDetection(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Convert value (String) to number
+num=1
+
+# Actual type (Boolean)
+flag=""
+`
+	file := s.TmpDir + "/types.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Variables, HasLen, 2)
+
+	c.Assert(doc.Variables[0].Name, Equals, "num")
+	c.Assert(doc.Variables[0].Desc, DeepEquals, []string{"Convert value (String) to number"})
+	c.Assert(doc.Variables[0].Type, Equals, script.VariableType(script.VAR_TYPE_NUMBER))
+
+	c.Assert(doc.Variables[1].Name, Equals, "flag")
+	c.Assert(doc.Variables[1].Desc, DeepEquals, []string{"Actual type"})
+	c.Assert(doc.Variables[1].Type, Equals, script.VariableType(script.VAR_TYPE_BOOLEAN))
+
+	desc, varType := getVariableType([]string{"Typed value (String)   "})
+	c.Assert(desc, DeepEquals, []string{"Typed value"})
+	c.Assert(varType, Equals, script.VAR_TYPE_STRING)
+}

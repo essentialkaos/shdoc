@@ -41,7 +41,7 @@ var (
 	variableRegExp    = regexp.MustCompile(`^([a-zA-Z0-9_.\[\]]{1,})=(.*)$`)
 	constantRegExp    = regexp.MustCompile(`^[A-Z0-9_]{1,}$`)
 	numberRegExp      = regexp.MustCompile(`^[0-9]{1,}$`)
-	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)`)
+	typeCommentRegExp = regexp.MustCompile(`^(.*) \((Boolean|String|Number)\)[ ]*$`)
 	methodArgRegExp   = regexp.MustCompile(`^([0-9]{1,}|\*):[ ]{0,}(.*)`)
 	negativeValRegexp = regexp.MustCompile(`^((N|n)one|(N|n)o(t|)|(F|f)alse)`)
 
