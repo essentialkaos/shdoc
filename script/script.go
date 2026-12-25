@@ -7,7 +7,11 @@ package script
 //                                                                                    //
 // ////////////////////////////////////////////////////////////////////////////////// //
 
-import "github.com/essentialkaos/ek/v14/mathutil"
+import (
+	"strings"
+
+	"github.com/essentialkaos/ek/v14/mathutil"
+)
 
 // ////////////////////////////////////////////////////////////////////////////////// //
 
@@ -284,21 +288,19 @@ func getTypeName(t VariableType, mod int) string {
 
 // mergeDesc merges description lines to one string
 func mergeDesc(data []string) string {
-	var result string
+	var builder strings.Builder
 
-	dataLen := len(data)
-
-	for index, line := range data {
+	for _, line := range data {
 		if line == "" {
 			continue
 		}
 
-		result += line
-
-		if index < dataLen-1 {
-			result += " "
+		if builder.Len() != 0 {
+			builder.WriteByte(' ')
 		}
+
+		builder.WriteString(line)
 	}
 
-	return result
+	return builder.String()
 }
