@@ -638,3 +638,58 @@ func (s *ParseSuite) TestParsing(c *C) {
 	c.Assert(doc.Methods[8].HasExample(), Equals, false)
 	c.Assert(doc.Methods[8].UnitedDesc(), Equals, "This is desc for method #9.")
 }
+
+func (s *ParseSuite) TestMultilineDetection(c *C) {
+	values := map[string]bool{
+		`"value"`:           false,
+		`"value" # comment`: false,
+		`"value`:            true,
+		`"value\"`:          true,
+		`"value\\"`:         false,
+		`"value\\\"`:        true,
+		`"`:                 true,
+		`value`:             false,
+	}
+
+	for value, expected := range values {
+		c.Assert(isMultilineValue(value), Equals, expected, Commentf("value %q", value))
+	}
+}
+
+func (s *ParseSuite) TestMultilineValues(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Config with inline comment (String)
+cfg="value" # inline note
+
+# Escaped quote (String)
+esc="a\"b"
+
+# Multiline value (String)
+multi="first
+second" # trailing note
+
+# Real method
+realMethod() {
+  :
+}
+`
+	file := s.TmpDir + "/multiline.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Variables, HasLen, 3)
+	c.Assert(doc.Variables[0].Name, Equals, "cfg")
+	c.Assert(doc.Variables[0].Value, Equals, `"value" # inline note`)
+	c.Assert(doc.Variables[1].Name, Equals, "esc")
+	c.Assert(doc.Variables[1].Value, Equals, `"a\"b"`)
+	c.Assert(doc.Variables[2].Name, Equals, "multi")
+	c.Assert(doc.Variables[2].Value, Equals, `"firstsecond" # trailing note`)
+	c.Assert(doc.Methods, HasLen, 1)
+	c.Assert(doc.Methods[0].Name, Equals, "realMethod")
+}

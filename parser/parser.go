@@ -154,14 +154,13 @@ func readData(file string, reader io.Reader) (*script.Document, errors.Errors) {
 
 			// Append multiline parts to value
 			if isMultilineValue(value) {
-			MULTIPART:
 				for scanner.Scan() {
 					valuePart := scanner.Text()
 
 					v.Value += valuePart
 
-					if strutil.Tail(valuePart, 1) == "\"" {
-						break MULTIPART
+					if hasClosingQuote(valuePart) {
+						break
 					}
 				}
 			}
@@ -422,8 +421,26 @@ func getCleanData(data []string) []string {
 
 // isMultilineValue return true if value is multiline string
 func isMultilineValue(value string) bool {
-	if strutil.Head(value, 1) == "\"" && strutil.Tail(value, 1) != "\"" {
-		return true
+	if strutil.Head(value, 1) != "\"" {
+		return false
+	}
+
+	return !hasClosingQuote(value[1:])
+}
+
+// hasClosingQuote returns true if data contains unescaped double quote
+func hasClosingQuote(data string) bool {
+	escaped := false
+
+	for _, r := range data {
+		switch {
+		case escaped:
+			escaped = false
+		case r == '\\':
+			escaped = true
+		case r == '"':
+			return true
+		}
 	}
 
 	return false
