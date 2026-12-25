@@ -144,7 +144,7 @@ func isHTMLFile(path string) bool {
 
 // printDocumentStats prints information about document
 func printDocumentStats(doc *script.Document, output string) {
-	fmtutil.Separator(false, doc.Title)
+	fmtutil.Separator(false, fmtc.Clean(doc.Title))
 
 	fmtc.Printfn("  {*}Constants:{!} %d", len(doc.Constants))
 	fmtc.Printfn("  {*}Variables:{!} %d", len(doc.Variables))
