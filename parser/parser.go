@@ -265,7 +265,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 
 			retValue := strutil.Substr(line, 6, 99999)
 
-			if negativeValRegexp.MatchString(retValue) {
+			if strings.TrimSpace(retValue) == "" || negativeValRegexp.MatchString(retValue) {
 				continue
 			}
 
@@ -279,7 +279,7 @@ func parseMethodComment(name string, data []string) *script.Method {
 
 			echoValue := strutil.Substr(line, 6, 99999)
 
-			if negativeValRegexp.MatchString(echoValue) {
+			if strings.TrimSpace(echoValue) == "" || negativeValRegexp.MatchString(echoValue) {
 				continue
 			}
 
@@ -291,7 +291,12 @@ func parseMethodComment(name string, data []string) *script.Method {
 				method.Desc = extractMethodDesc(data, index)
 			}
 
-			method.Example = getCleanData(data[index+1:])
+			example := getCleanData(data[index+1:])
+
+			if len(example) != 0 {
+				method.Example = example
+			}
+
 			break // Example is last part of comment
 		}
 	}

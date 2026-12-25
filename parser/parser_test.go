@@ -881,3 +881,52 @@ func (s *ParseSuite) TestScannerErrors(c *C) {
 	c.Assert(errs, HasLen, 1)
 	c.Assert(strings.Contains(errs[0].Error(), "token too long"), Equals, true)
 }
+
+func (s *ParseSuite) TestEmptyMethodFields(c *C) {
+	data := `#!/usr/bin/env bash
+
+# Empty fields
+# Code:
+# Echo:
+# Example:
+emptyFields() {
+  :
+}
+
+# Other method
+# Code: Yes
+# Echo: Value (String)
+# Example:
+# other 1
+other() {
+  :
+}
+`
+	file := s.TmpDir + "/empty-fields.sh"
+
+	err := os.WriteFile(file, []byte(data), 0644)
+	c.Assert(err, IsNil)
+
+	doc, errs := Parse(file)
+
+	c.Assert(errs, HasLen, 0)
+	c.Assert(doc, NotNil)
+	c.Assert(doc.Methods, HasLen, 2)
+
+	c.Assert(doc.Methods[0].Name, Equals, "emptyFields")
+	c.Assert(doc.Methods[0].Desc, DeepEquals, []string{"Empty fields"})
+	c.Assert(doc.Methods[0].ResultCode, Equals, false)
+	c.Assert(doc.Methods[0].ResultEcho, IsNil)
+	c.Assert(doc.Methods[0].Example, IsNil)
+	c.Assert(doc.Methods[0].HasEcho(), Equals, false)
+	c.Assert(doc.Methods[0].HasExample(), Equals, false)
+
+	c.Assert(doc.Methods[1].Name, Equals, "other")
+	c.Assert(doc.Methods[1].ResultCode, Equals, true)
+	c.Assert(doc.Methods[1].ResultEcho, NotNil)
+	c.Assert(doc.Methods[1].ResultEcho.Desc, DeepEquals, []string{"Value"})
+	c.Assert(doc.Methods[1].ResultEcho.Type, Equals, script.VariableType(script.VAR_TYPE_STRING))
+	c.Assert(doc.Methods[1].Example, DeepEquals, []string{"other 1"})
+	c.Assert(doc.Methods[1].HasEcho(), Equals, true)
+	c.Assert(doc.Methods[1].HasExample(), Equals, true)
+}

@@ -140,4 +140,13 @@ func (s *ScriptSuite) TestHelpers(c *C) {
 	c.Assert(m.HasEcho(), Equals, true)
 	c.Assert(m.HasExample(), Equals, true)
 	c.Assert(m.UnitedDesc(), Equals, "M1 D")
+
+	emptyMethod := &Method{
+		Arguments: []*Argument{},
+		Example:   []string{},
+	}
+
+	c.Assert(emptyMethod.HasArguments(), Equals, false)
+	c.Assert(emptyMethod.HasEcho(), Equals, false)
+	c.Assert(emptyMethod.HasExample(), Equals, false)
 }

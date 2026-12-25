@@ -234,7 +234,7 @@ func (m *Method) HasArguments() bool {
 		return false
 	}
 
-	return m.Arguments != nil
+	return len(m.Arguments) != 0
 }
 
 // HasEcho return true if method echoed some data
@@ -252,7 +252,7 @@ func (m *Method) HasExample() bool {
 		return false
 	}
 
-	return m.Example != nil
+	return len(m.Example) != 0
 }
 
 // UnitedDesc return united description string
